@@ -387,7 +387,11 @@ export default function DashboardPage() {
   const refetch = React.useCallback(() => {
     if (dateRange) fetchData(dateRange)
     fetchTags()
-  }, [dateRange, fetchData, fetchTags])
+    // Reclassifying or adding a transaction can create a new category server-side.
+    fetchClassificationSettings().catch((error) => {
+      console.error("Failed to refresh classification settings:", error)
+    })
+  }, [dateRange, fetchClassificationSettings, fetchData, fetchTags])
 
   const isTagView = groupBy === "tag"
 

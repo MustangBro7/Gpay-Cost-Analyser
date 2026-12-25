@@ -160,3 +160,25 @@ export function normalizeClassificationSettingsInput(payload: UpdateClassificati
     rulesText,
   }
 }
+
+/**
+ * Adds a classification to the category list if it isn't already there (case-insensitive).
+ * Returns the canonical spelling to store on the transaction and the categories to persist,
+ * or null when the list doesn't need to change.
+ */
+export function includeClassificationCategory(
+  categories: string[],
+  classification: string
+): { classification: string; categories: string[] | null } {
+  const normalized = classification.trim()
+  const existing = categories.find((category) => category.toLowerCase() === normalized.toLowerCase())
+  if (existing) {
+    return { classification: existing, categories: null }
+  }
+
+  if (categories.length >= MAX_CLASSIFICATION_CATEGORIES) {
+    return { classification: normalized, categories: null }
+  }
+
+  return { classification: normalized, categories: [...categories, normalized] }
+}

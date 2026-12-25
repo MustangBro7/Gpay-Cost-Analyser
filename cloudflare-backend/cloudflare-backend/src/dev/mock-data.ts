@@ -9,7 +9,7 @@ import {
 } from '../types'
 import { ReceiverAliasStore } from '../repositories/receiver-alias-repository'
 import { ReceiverClassificationStore } from '../repositories/receiver-classification-repository'
-import { getDefaultClassificationSettings } from '../services/classification-settings'
+import { getDefaultClassificationSettings, includeClassificationCategory } from '../services/classification-settings'
 import { canonicalizeTags, setTransactionTags } from '../services/tags'
 import { HttpError } from '../utils/http'
 import { normalizeReceiverKey, normalizeReceiverLabel } from '../utils/receiver'
@@ -179,6 +179,15 @@ export function upsertDevClassificationSettings(
     ...settings,
     usesDefault: false,
   }
+}
+
+export function ensureDevClassificationCategory(user: AuthenticatedUser, classification: string): string {
+  const settings = getDevClassificationSettings(user)
+  const result = includeClassificationCategory(settings.categories, classification)
+  if (result.categories) {
+    upsertDevClassificationSettings(user, { categories: result.categories, rulesText: settings.rulesText })
+  }
+  return result.classification
 }
 
 export function addDevTransaction(

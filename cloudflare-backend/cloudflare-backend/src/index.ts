@@ -6,6 +6,7 @@ import {
   addDevTransaction,
   deleteDevTransaction,
   devReceiverAliasStore,
+  ensureDevClassificationCategory,
   devReceiverClassificationStore,
   getDevClassificationSettings,
   getDevTokenStatus,
@@ -679,13 +680,20 @@ app.post('/add-transaction', async (c) => {
     throw new HttpError(400, `A transaction can have at most ${MAX_TAGS_PER_TRANSACTION} tags.`)
   }
 
+  if (typeof payload.Classification !== 'string' || !payload.Classification.trim()) {
+    throw new HttpError(400, 'Classification is required.')
+  }
+
   if (isLocalDevMode(c.env)) {
+    payload.Classification = ensureDevClassificationCategory(authUser, payload.Classification)
     const transaction = addDevTransaction(authUser, payload, tags)
     return c.json({ status: 'created', transaction })
   }
 
   const { users, transactions, receiverClassifications } = getRepositories(c.env)
   await upsertAuthenticatedUser(c.env, users, authUser)
+  // A category created while adding the transaction joins the user's saved list.
+  payload.Classification = await users.ensureClassificationCategory(authUser.clerkUserId, payload.Classification)
 
   const result = await transactions.mutateTransactions(authUser.clerkUserId, (items) => {
     const exists = items.some((entry) => entry.Date === payload.Date && entry.Amount === payload.Amount)
@@ -717,12 +725,15 @@ app.post('/reclassify', async (c) => {
   }
 
   if (isLocalDevMode(c.env)) {
+    payload.newClassification = ensureDevClassificationCategory(authUser, payload.newClassification)
     const result = reclassifyDevTransaction(authUser, payload)
     return c.json({ status: 'updated', data: result.transactions, updated_transaction: result.updatedTransaction })
   }
 
   const { users, transactions, receiverClassifications } = getRepositories(c.env)
   await upsertAuthenticatedUser(c.env, users, authUser)
+  // A category created while reclassifying joins the user's saved list.
+  payload.newClassification = await users.ensureClassificationCategory(authUser.clerkUserId, payload.newClassification)
 
   const result = await transactions.mutateTransactions(authUser.clerkUserId, (items) => {
     const match = items.find((entry) => entry.Date === payload.original.Date)

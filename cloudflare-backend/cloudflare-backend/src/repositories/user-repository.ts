@@ -9,7 +9,11 @@ import {
   UserRole,
   WatchStatus,
 } from '../types'
-import { resolveClassificationSettings, serializeCategories } from '../services/classification-settings'
+import {
+  includeClassificationCategory,
+  resolveClassificationSettings,
+  serializeCategories,
+} from '../services/classification-settings'
 import { nowIso } from '../utils/time'
 
 function normalizeRow<T>(row: unknown): T | null {
@@ -117,6 +121,19 @@ export class UserRepository {
   async getResolvedClassificationSettings(clerkUserId: string): Promise<ClassificationSettings> {
     const record = await this.getClassificationSettings(clerkUserId)
     return resolveClassificationSettings(record)
+  }
+
+  /** Saves a user-created classification into their category list; returns its canonical spelling. */
+  async ensureClassificationCategory(clerkUserId: string, classification: string): Promise<string> {
+    const settings = await this.getResolvedClassificationSettings(clerkUserId)
+    const result = includeClassificationCategory(settings.categories, classification)
+    if (result.categories) {
+      await this.upsertClassificationSettings(clerkUserId, {
+        categories: result.categories,
+        rulesText: settings.rulesText,
+      })
+    }
+    return result.classification
   }
 
   async setGoogleAuthStatus(
