@@ -77,6 +77,21 @@ function getAllowedOrigins(env: Env): string[] {
     .filter(Boolean)
 }
 
+// Bearer tokens and transactions must never travel over plain HTTP. Skipped for `wrangler dev`.
+app.use('*', async (c, next) => {
+  if (!isLocalDevMode(c.env)) {
+    const url = new URL(c.req.url)
+    if (url.protocol === 'http:') {
+      url.protocol = 'https:'
+      return c.redirect(url.toString(), 308)
+    }
+  }
+  await next()
+  if (!isLocalDevMode(c.env)) {
+    c.header('Strict-Transport-Security', 'max-age=31536000')
+  }
+})
+
 app.use(
   '*',
   cors({

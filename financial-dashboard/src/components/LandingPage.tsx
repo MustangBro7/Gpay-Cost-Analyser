@@ -41,7 +41,7 @@ const FEATURES = [
     icon: Sparkles,
     title: "AI-powered classification",
     description:
-      "Every transaction is categorized by Gemini using rules you control, so 'Swiggy' lands in Food, not Other.",
+      "Every transaction is categorized by AI using rules you control, so 'Swiggy' lands in Food, not Other.",
   },
   {
     icon: CalendarRange,

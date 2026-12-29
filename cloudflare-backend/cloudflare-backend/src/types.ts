@@ -238,6 +238,8 @@ export interface ParsedEmailMessage {
   id: string
   threadId: string
   from: string
+  /** Gmail's own DMARC verdict for the From domain, or null when Gmail reported none. */
+  dmarc: string | null
   subject: string
   dateHeader: string | null
   sentAt: string | null

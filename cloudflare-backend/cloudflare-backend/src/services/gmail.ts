@@ -6,7 +6,7 @@ import { UserRepository } from '../repositories/user-repository'
 import { TransactionRepository } from '../repositories/transaction-repository'
 import { extractAndClassifyTransaction } from './classifier'
 import { gmailRequest } from './google'
-import { parseGmailMessage } from '../utils/email'
+import { extractSenderAddress, parseGmailMessage } from '../utils/email'
 import { HttpError } from '../utils/http'
 import { addHours, isPast, nowIso } from '../utils/time'
 
@@ -400,8 +400,15 @@ export class GmailService {
   }
 
   private matchesSender(message: ParsedEmailMessage): boolean {
-    const sender = message.from.toLowerCase()
-    return this.senders.some((allowed) => sender.includes(allowed))
+    if (!this.senders.includes(extractSenderAddress(message.from))) {
+      return false
+    }
+    // The bank domains publish DMARC, so Gmail reports "fail" when someone forges their address.
+    if (message.dmarc === 'fail') {
+      console.warn('Ignored a bank alert that failed DMARC.', { messageId: message.id })
+      return false
+    }
+    return true
   }
 
   private async appendTransaction(clerkUserId: string, transaction: Transaction): Promise<boolean> {

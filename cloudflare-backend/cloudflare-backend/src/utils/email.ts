@@ -24,6 +24,25 @@ function getHeader(headers: Array<{ name: string; value: string }> | undefined, 
   return match?.value ?? ''
 }
 
+/**
+ * The actual address in a From header. The display name is chosen by the sender, so
+ * `"alerts@hdfcbank.net" <x@evil.com>` must resolve to x@evil.com.
+ */
+export function extractSenderAddress(from: string): string {
+  const withoutQuoted = from.replace(/"(?:\\.|[^"\\])*"/g, ' ')
+  const bracketed = [...withoutQuoted.matchAll(/<([^<>]*)>/g)]
+  const address = bracketed.length > 0 ? bracketed[bracketed.length - 1][1] : withoutQuoted
+  return address.trim().toLowerCase()
+}
+
+/** Reads only the topmost result stamped by Gmail; senders can add fake ones further down. */
+function getGmailDmarcResult(headers: Array<{ name: string; value: string }>): string | null {
+  const result = headers.find(
+    (entry) => entry.name.toLowerCase() === 'authentication-results' && /^\s*mx\.google\.com\s*;/i.test(entry.value)
+  )
+  return result?.value.match(/\bdmarc=(\w+)/i)?.[1].toLowerCase() ?? null
+}
+
 function collectBodies(part: GmailMessagePart | undefined, mimeType: string, results: string[]): void {
   if (!part) {
     return
@@ -93,6 +112,7 @@ export function parseGmailMessage(message: GmailMessageResponse): ParsedEmailMes
     id: message.id,
     threadId: message.threadId,
     from: getHeader(headers, 'From'),
+    dmarc: getGmailDmarcResult(headers),
     subject: getHeader(headers, 'Subject'),
     dateHeader,
     sentAt: extractEmailTimestamp(dateHeader),

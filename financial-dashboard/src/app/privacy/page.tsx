@@ -12,6 +12,7 @@ export default function PrivacyPage() {
     <LegalPage
       label="Legal"
       title="Privacy Policy"
+      lastUpdated="29 December 2026"
       intro={
         <p>
           GPay Cost Analyzer turns the payment alert emails in your Gmail into a private spending
@@ -36,8 +37,10 @@ export default function PrivacyPage() {
                 </li>
               </ul>
               <p>
-                We only search for messages from bank alert senders. We never send, delete, label,
-                or modify any email, and we do not read your other mail.
+                When a new email reaches your inbox, our server opens it to check whether it is a
+                payment alert from a supported bank address. Anything else is discarded straight
+                away: it is not stored, sent to an AI model, or seen by a person. We never send,
+                delete, label, or modify any email.
               </p>
             </>
           ),
@@ -47,9 +50,10 @@ export default function PrivacyPage() {
           body: (
             <>
               <p>
-                The text of each matching alert email is sent to Google&apos;s Gemini API to extract
-                the amount, receiver, and date, and to assign a spending category. Those
-                transactions power your dashboard, charts, and filters.
+                We extract the amount, receiver, and date from each matching alert email and assign
+                a spending category. When a payee is not one we already recognise for you, the text
+                of the alert and your category rules are processed by an AI model running on
+                Cloudflare Workers AI. Those transactions power your dashboard, charts, and filters.
               </p>
               <p>
                 We do not sell your data, use it for advertising, or share it with anyone except the
@@ -69,8 +73,10 @@ export default function PrivacyPage() {
                   transactions.
                 </li>
                 <li>
-                  A processing log of recent alert emails and the extraction result, kept so the
-                  developer can diagnose and fix misclassified transactions.
+                  A processing log containing the text of your bank alert emails (which can include
+                  the last digits of your account or card) and the extraction result. The developer
+                  can view it to diagnose and fix misclassified transactions. It is kept until you
+                  ask us to delete your data.
                 </li>
               </ul>
               <p>
@@ -85,8 +91,8 @@ export default function PrivacyPage() {
           body: (
             <ul>
               <li><strong>Clerk</strong> — sign-in and account management.</li>
-              <li><strong>Cloudflare</strong> — API hosting and database/storage for your transactions.</li>
-              <li><strong>Google</strong> — Gmail API access and Gemini API for transaction extraction.</li>
+              <li><strong>Cloudflare</strong> — API hosting, database/storage for your transactions, and AI processing of alert emails (Workers AI).</li>
+              <li><strong>Google</strong> — sign-in and Gmail API access.</li>
               <li><strong>Vercel</strong> — hosting for this website.</li>
             </ul>
           ),

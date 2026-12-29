@@ -16,11 +16,13 @@ export function LegalPage({
   title,
   intro,
   sections,
+  lastUpdated = LEGAL_LAST_UPDATED,
 }: {
   label: string
   title: string
   intro: React.ReactNode
   sections: LegalSection[]
+  lastUpdated?: string
 }) {
   return (
     <div className="relative min-h-screen overflow-hidden">
@@ -48,7 +50,7 @@ export function LegalPage({
         <article className="rounded-[1.75rem] border border-border/70 bg-card/90 p-6 shadow-sm sm:p-10">
           <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">{label}</p>
           <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">{title}</h1>
-          <p className="mt-2 text-sm text-muted-foreground">Last updated {LEGAL_LAST_UPDATED}</p>
+          <p className="mt-2 text-sm text-muted-foreground">Last updated {lastUpdated}</p>
           <div className="mt-6 text-base leading-7 text-muted-foreground">{intro}</div>
 
           <div className="mt-8 space-y-8">
