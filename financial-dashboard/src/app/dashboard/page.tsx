@@ -16,10 +16,12 @@ import { AddTransactionDialog } from "@/components/ui/AddTransactionDialog"
 import { ClassificationSettingsDialog } from "@/components/ui/ClassificationSettingsDialog"
 import { ReauthWarning } from "@/components/ui/ReauthWarning"
 import { TopReceivers } from "@/components/ui/TopReceivers"
+import { SubscriptionsView } from "@/components/ui/SubscriptionsView"
 import { TagBreakdown } from "@/components/ui/TagBreakdown"
 import { ManageTagDialog, type ManageTagAction } from "@/components/ui/ManageTagDialog"
 import { Button } from "@/components/ui/button"
 import { GoogleSignInButton } from "@/components/ui/GoogleSignInButton"
+import { useSubscriptions } from "@/hooks/useSubscriptions"
 import { useTokenStatus } from "@/hooks/useTokenStatus"
 import {
   getDefaultClassificationSettings,
@@ -59,6 +61,7 @@ import {
   Layers,
   Plus,
   Receipt,
+  Repeat,
   SearchX,
   ShieldAlert,
   SlidersHorizontal,
@@ -97,25 +100,29 @@ function summarizePeriod(transactions: Transaction[]) {
   }
 }
 
-function GroupByToggle({
+/** Subscriptions is its own page: it looks at all history, not the selected dates. */
+type DashboardView = GroupBy | "subscriptions"
+
+function ViewToggle({
   value,
   onChange,
   tagCount,
 }: {
-  value: GroupBy
-  onChange: (value: GroupBy) => void
+  value: DashboardView
+  onChange: (value: DashboardView) => void
   tagCount: number
 }) {
-  const options: Array<{ value: GroupBy; label: string; icon: typeof Layers; count?: number }> = [
+  const options: Array<{ value: DashboardView; label: string; icon: typeof Layers; count?: number }> = [
     { value: "classification", label: "Classifications", icon: Layers },
     { value: "tag", label: "Tags", icon: Tags, count: tagCount },
+    { value: "subscriptions", label: "Subscriptions", icon: Repeat },
   ]
 
   return (
     <div
       role="radiogroup"
-      aria-label="Group dashboard by"
-      className="inline-flex items-center gap-1 rounded-full border border-border/70 bg-card/80 p-1 shadow-sm backdrop-blur"
+      aria-label="Dashboard view"
+      className="flex w-full items-center gap-1 rounded-full border border-border/70 bg-card/80 p-1 shadow-sm backdrop-blur sm:w-auto"
     >
       {options.map((option) => {
         const isActive = value === option.value
@@ -128,13 +135,13 @@ function GroupByToggle({
             aria-checked={isActive}
             onClick={() => onChange(option.value)}
             className={cn(
-              "inline-flex h-9 items-center gap-2 rounded-full px-3.5 text-sm font-medium outline-none transition focus-visible:ring-2 focus-visible:ring-ring/50 sm:px-4",
+              "inline-flex h-10 min-w-0 flex-auto items-center justify-center gap-1.5 rounded-full px-2 text-xs font-medium outline-none transition focus-visible:ring-2 focus-visible:ring-ring/50 min-[400px]:text-[0.8125rem] sm:h-9 sm:flex-none sm:gap-2 sm:px-4 sm:text-sm",
               isActive
                 ? "bg-primary text-primary-foreground shadow-sm"
                 : "text-muted-foreground hover:text-foreground"
             )}
           >
-            <Icon className="size-4" />
+            <Icon className="size-4 max-[359px]:hidden" />
             {option.label}
             {option.count !== undefined && option.count > 0 ? (
               <span
@@ -190,6 +197,7 @@ export default function DashboardPage() {
   const [previousPeriod, setPreviousPeriod] = React.useState<ReturnType<typeof summarizePeriod> | null>(null)
   const [selectedClassifications, setSelectedClassifications] = React.useState<Set<string>>(new Set())
   const [groupBy, setGroupBy] = React.useState<GroupBy>("classification")
+  const [isSubscriptionsView, setIsSubscriptionsView] = React.useState(false)
   const [selectedTags, setSelectedTags] = React.useState<Set<string>>(new Set())
   const [allTags, setAllTags] = React.useState<TagSummary[]>([])
   const [requestedRange, setRequestedRange] = React.useState<{ from: Date; to: Date } | null>(null)
@@ -209,6 +217,12 @@ export default function DashboardPage() {
   const authedFetch = useAuthedFetch()
   const { user, isLoaded } = useAppUser()
   const { tokenStatus } = useTokenStatus({ pollInterval: 300000 })
+  const subscriptions = useSubscriptions(isSubscriptionsView && Boolean(user))
+
+  const handleViewChange = React.useCallback((view: DashboardView) => {
+    setIsSubscriptionsView(view === "subscriptions")
+    if (view !== "subscriptions") setGroupBy(view)
+  }, [])
 
   const fetchData = React.useCallback(async (range: { from: Date; to: Date }) => {
     if (!website_url) {
@@ -661,7 +675,7 @@ export default function DashboardPage() {
     : isTagView
       ? `Filtered: ${selectedTags.size} tag${selectedTags.size === 1 ? "" : "s"}`
       : `Filtered: ${selectedClassifications.size} classifications`
-  const showFloatingFilterChip = !isAllGroupsSelected && data.length > 0 && !isInlineFilterChipVisible
+  const showFloatingFilterChip = !isSubscriptionsView && !isAllGroupsSelected && data.length > 0 && !isInlineFilterChipVisible
 
   const tableViewKey = React.useMemo(() => {
     const selection = isTagView ? selectedTags : selectedClassifications
@@ -811,76 +825,92 @@ export default function DashboardPage() {
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
                 <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-                  Spending overview
+                  {isSubscriptionsView ? "Subscriptions" : "Spending overview"}
                 </h1>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  {rangeLabel} · {filteredData.length} {isTagView ? "tagged " : ""}transaction{filteredData.length === 1 ? "" : "s"} in view
+                  {isSubscriptionsView
+                    ? "What renews, when, and what it costs you"
+                    : `${rangeLabel} · ${filteredData.length} ${isTagView ? "tagged " : ""}transaction${filteredData.length === 1 ? "" : "s"} in view`}
                 </p>
               </div>
-              <GroupByToggle value={groupBy} onChange={setGroupBy} tagCount={tagsInRange.length} />
+              <ViewToggle
+                value={isSubscriptionsView ? "subscriptions" : groupBy}
+                onChange={handleViewChange}
+                tagCount={tagsInRange.length}
+              />
             </div>
 
-            <DateRangeForm
-              onDataFetched={handleDataFetched}
-              showInlinePresets
-              requestedRange={requestedRange}
-              actions={
-                <>
-                  {data.length > 0 && (!isTagView || tagFilterOptions.length > 0) ? (
-                    <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-                      {isTagView ? (
-                        <GroupFilter
-                          options={tagFilterOptions}
-                          defaultSelection={tagsInRange}
-                          selected={selectedTags}
-                          onSelectionChange={setSelectedTags}
-                          autoReset={false}
-                          title="Tags"
-                          allLabel="All tags"
-                          emptyLabel="No tags in this range"
-                          icon={Tag}
-                          formatOption={formatGroupLabel}
-                        />
-                      ) : (
-                        <ClassificationFilter
-                          data={data}
-                          selectedClassifications={selectedClassifications}
-                          onSelectionChange={setSelectedClassifications}
-                          autoReset={false}
-                        />
-                      )}
-                      {!isAllGroupsSelected ? (
-                        <div
-                          ref={setInlineFilterChip}
-                          className="flex min-w-0 items-center gap-2 rounded-full border border-border/70 bg-card/80 px-3 py-2 text-sm text-muted-foreground shadow-sm"
-                        >
-                          <span className="truncate">{filterSummary}</span>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            className="h-7 rounded-full px-2"
-                            onClick={handleResetGroupFocus}
+            {/* Hidden rather than unmounted, so the chosen dates survive a visit to Subscriptions. */}
+            <div hidden={isSubscriptionsView}>
+              <DateRangeForm
+                onDataFetched={handleDataFetched}
+                showInlinePresets
+                requestedRange={requestedRange}
+                actions={
+                  <>
+                    {data.length > 0 && (!isTagView || tagFilterOptions.length > 0) ? (
+                      <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+                        {isTagView ? (
+                          <GroupFilter
+                            options={tagFilterOptions}
+                            defaultSelection={tagsInRange}
+                            selected={selectedTags}
+                            onSelectionChange={setSelectedTags}
+                            autoReset={false}
+                            title="Tags"
+                            allLabel="All tags"
+                            emptyLabel="No tags in this range"
+                            icon={Tag}
+                            formatOption={formatGroupLabel}
+                          />
+                        ) : (
+                          <ClassificationFilter
+                            data={data}
+                            selectedClassifications={selectedClassifications}
+                            onSelectionChange={setSelectedClassifications}
+                            autoReset={false}
+                          />
+                        )}
+                        {!isAllGroupsSelected ? (
+                          <div
+                            ref={setInlineFilterChip}
+                            className="flex min-w-0 items-center gap-2 rounded-full border border-border/70 bg-card/80 px-3 py-2 text-sm text-muted-foreground shadow-sm"
                           >
-                            <X className="size-3.5" />
-                            Show all
-                          </Button>
-                        </div>
-                      ) : null}
-                    </div>
-                  ) : null}
-                  <Button
-                    onClick={() => setIsAddDialogOpen(true)}
-                    className="h-11 w-full gap-2 rounded-xl sm:w-auto"
-                  >
-                    <Plus className="h-4 w-4" />
-                    Add Transaction
-                  </Button>
-                </>
-              }
-            />
+                            <span className="truncate">{filterSummary}</span>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              className="h-7 rounded-full px-2"
+                              onClick={handleResetGroupFocus}
+                            >
+                              <X className="size-3.5" />
+                              Show all
+                            </Button>
+                          </div>
+                        ) : null}
+                      </div>
+                    ) : null}
+                    <Button
+                      onClick={() => setIsAddDialogOpen(true)}
+                      className="h-11 w-full gap-2 rounded-xl sm:w-auto"
+                    >
+                      <Plus className="h-4 w-4" />
+                      Add Transaction
+                    </Button>
+                  </>
+                }
+              />
+            </div>
           </section>
 
+          {isSubscriptionsView ? (
+            <SubscriptionsView
+              data={subscriptions.data}
+              hasError={subscriptions.hasError}
+              onRetry={subscriptions.retry}
+            />
+          ) : (
           <section className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
             <Card className="relative col-span-2 min-w-0 gap-3 overflow-hidden rounded-[1.75rem] border-transparent bg-primary py-5 text-primary-foreground shadow-lg">
               <div
@@ -943,6 +973,7 @@ export default function DashboardPage() {
               className="min-w-0"
             />
           </section>
+          )}
 
           <AddTransactionDialog
             open={isAddDialogOpen}
@@ -968,7 +999,7 @@ export default function DashboardPage() {
             onSave={handleClassificationSettingsSave}
           />
 
-          {isTagView && filteredData.length === 0 ? (
+          {isSubscriptionsView ? null : isTagView && filteredData.length === 0 ? (
             <Card className="rounded-[1.75rem] border-dashed border-border/70 bg-card/85 shadow-sm">
               <CardContent className="flex flex-col items-center gap-4 py-10 text-center">
                 <span className="flex size-12 items-center justify-center rounded-full bg-primary/10 text-primary">

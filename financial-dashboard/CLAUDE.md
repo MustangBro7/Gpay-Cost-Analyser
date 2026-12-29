@@ -108,9 +108,14 @@ or dialog must follow these rules. Do not introduce new visual styles.
 - Tags: optional user labels (`Transaction.Tags`, omitted by the API when empty) that group
   spending across classifications. Show them with `TagChip`/`TagChipList` (primary tint + lucide
   `Tag` icon, distinct from classification badges); edit with `TagInput` +
-  `TagTransactionsDialog` (one or many transactions). The dashboard's `GroupByToggle` switches
+  `TagTransactionsDialog` (one or many transactions). The dashboard's `ViewToggle` switches
   every widget between classification and tag grouping — new widgets must accept a
   `groupBy` prop and bucket with `getGroupKeys` from `src/lib/tags.ts`.
+- Subscriptions (`SubscriptionsView`, `GET /subscriptions`) is a third dashboard view beside the
+  two groupings. It covers all history, so the date range and filters are hidden there. Detection
+  (brands, billing cycle, status) lives in the backend's `services/subscriptions.ts`; to add a brand,
+  add it to `subscription-brands.ts` and its logo to `public/brands/<id>.png`. Never load logos from
+  a third party at runtime: it would reveal what the user pays for.
 
 ## Voice
 - Copy is concrete and product-specific (transactions, categories, date ranges) — never

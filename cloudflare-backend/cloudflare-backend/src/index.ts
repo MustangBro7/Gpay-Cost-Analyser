@@ -32,6 +32,7 @@ import {
   renameReceiver,
   requireReceiverName,
 } from './services/receivers'
+import { buildSubscriptions } from './services/subscriptions'
 import {
   applyTagChanges,
   canonicalizeTags,
@@ -65,7 +66,7 @@ import {
 import { encodeBase64Url } from './utils/base64'
 import { parseGmailMessage } from './utils/email'
 import { HttpError, parseJsonBody } from './utils/http'
-import { addHours, isPast, nowIso } from './utils/time'
+import { addHours, isPast, nowIso, todayInIndia } from './utils/time'
 
 const app = new Hono<{ Bindings: Env }>()
 
@@ -879,6 +880,12 @@ app.get('/tags', async (c) => {
   const authUser = await requireAuthenticatedUser(c)
   const items = await readUserTransactions(c.env, authUser)
   return c.json({ tags: summarizeTags(items) })
+})
+
+app.get('/subscriptions', async (c) => {
+  const authUser = await requireAuthenticatedUser(c)
+  const items = await readUserTransactions(c.env, authUser)
+  return c.json(buildSubscriptions(items, todayInIndia()))
 })
 
 app.post('/tags/apply', async (c) => {

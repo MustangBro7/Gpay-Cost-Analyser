@@ -24,3 +24,8 @@ export function isPast(value: string | null | undefined): boolean {
   }
   return new Date(value).getTime() <= Date.now()
 }
+
+/** Today's date where the bank alerts are issued, as YYYY-MM-DD. */
+export function todayInIndia(): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
+}
