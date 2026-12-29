@@ -91,8 +91,9 @@ export default function PrivacyPage() {
           body: (
             <ul>
               <li><strong>Clerk</strong> — sign-in and account management.</li>
-              <li><strong>Cloudflare</strong> — API hosting, database/storage for your transactions, and AI processing of alert emails (Workers AI).</li>
+              <li><strong>Cloudflare</strong> — API hosting, database/storage for your transactions, and AI processing of alert emails and payee names (Workers AI).</li>
               <li><strong>Google</strong> — sign-in and Gmail API access.</li>
+              <li><strong>Google and DuckDuckGo icon services</strong> — logos for subscriptions we don&apos;t already have one for. Our server sends only the company&apos;s website address, never your name, account or payment details.</li>
               <li><strong>Vercel</strong> — hosting for this website.</li>
             </ul>
           ),

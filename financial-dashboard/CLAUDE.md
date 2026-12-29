@@ -114,8 +114,10 @@ or dialog must follow these rules. Do not introduce new visual styles.
 - Subscriptions (`SubscriptionsView`, `GET /subscriptions`) is a third dashboard view beside the
   two groupings. It covers all history, so the date range and filters are hidden there. Detection
   (brands, billing cycle, status) lives in the backend's `services/subscriptions.ts`; to add a brand,
-  add it to `subscription-brands.ts` and its logo to `public/brands/<id>.png`. Never load logos from
-  a third party at runtime: it would reveal what the user pays for.
+  add it to `subscription-brands.ts` and its logo to `public/brands/<id>.png`. Other merchants get a
+  logo from `POST /subscriptions/logo` (backend `services/merchant-logos.ts`: AI finds the website,
+  the Worker fetches its icon and caches it in R2). Never load logos from a third party in the
+  browser: it would reveal what the user pays for.
 
 ## Voice
 - Copy is concrete and product-specific (transactions, categories, date ranges) — never

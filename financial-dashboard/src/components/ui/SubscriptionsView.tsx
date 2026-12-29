@@ -74,8 +74,7 @@ function SubscriptionRow({
         className="flex w-full min-w-0 items-center gap-3 rounded-[1.25rem] border border-border/60 bg-muted/20 p-3 text-left outline-none transition hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring/50 sm:gap-4 sm:p-4"
       >
         <SubscriptionLogo
-          name={subscription.name}
-          logo={subscription.logo}
+          subscription={subscription}
           className={cn(status === "inactive" && "opacity-60 grayscale")}
         />
         <span className="min-w-0 flex-1 space-y-0.5">
@@ -338,7 +337,7 @@ export function SubscriptionsView({
                         onClick={() => openDetails(item.id)}
                         className="-mx-2 flex w-[calc(100%+1rem)] min-w-0 items-center gap-3 rounded-xl px-2 py-1.5 text-left outline-none transition hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring/50"
                       >
-                      <SubscriptionLogo name={item.name} logo={item.logo} size="sm" />
+                      <SubscriptionLogo subscription={item} size="sm" />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-medium">{item.name}</span>
                         <span className="block text-xs text-muted-foreground">

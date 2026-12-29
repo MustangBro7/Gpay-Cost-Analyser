@@ -25,6 +25,7 @@ import { UserRepository } from './repositories/user-repository'
 import { extractAndClassifyTransaction } from './services/classifier'
 import { GmailService } from './services/gmail'
 import { normalizeClassificationSettingsInput } from './services/classification-settings'
+import { getMerchantLogo } from './services/merchant-logos'
 import {
   applyReceiverRepairs,
   findNoisyReceivers,
@@ -886,6 +887,29 @@ app.get('/subscriptions', async (c) => {
   const authUser = await requireAuthenticatedUser(c)
   const items = await readUserTransactions(c.env, authUser)
   return c.json(buildSubscriptions(items, todayInIndia()))
+})
+
+// Takes an id from GET /subscriptions, so it can't be used to look up arbitrary names. The id goes in
+// the body because URLs end up in request logs.
+app.post('/subscriptions/logo', async (c) => {
+  const authUser = await requireAuthenticatedUser(c)
+  const { id } = await parseJsonBody<{ id?: unknown }>(c.req.raw)
+  const items = await readUserTransactions(c.env, authUser)
+  const subscription = buildSubscriptions(items, todayInIndia()).subscriptions.find((item) => item.id === id)
+  if (!subscription) throw new HttpError(404, 'Subscription not found.')
+
+  let logo = null
+  try {
+    logo = await getMerchantLogo(c.env, subscription.name)
+  } catch (error) {
+    console.warn('Merchant logo lookup failed:', error instanceof Error ? error.message : String(error))
+  }
+  if (!logo) return c.body(null, 204)
+  return c.body(logo.body, 200, {
+    'Content-Type': logo.contentType,
+    'Cache-Control': 'private, no-store',
+    'X-Content-Type-Options': 'nosniff',
+  })
 })
 
 app.post('/tags/apply', async (c) => {

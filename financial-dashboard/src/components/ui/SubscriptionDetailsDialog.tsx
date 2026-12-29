@@ -76,7 +76,7 @@ function Details({ subscription, asOf }: { subscription: Subscription; asOf: str
   return (
     <>
       <DialogHeader className="flex-row items-center gap-3 pr-8 text-left">
-        <SubscriptionLogo name={subscription.name} logo={subscription.logo} size="lg" />
+        <SubscriptionLogo subscription={subscription} size="lg" />
         <div className="min-w-0 space-y-1.5">
           <DialogTitle className="truncate text-xl font-semibold tracking-tight">
             {subscription.name}

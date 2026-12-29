@@ -5,6 +5,7 @@ import { AiAgentEvalRepository } from '../repositories/ai-agent-eval-repository'
 import { ReceiverAliasStore } from '../repositories/receiver-alias-repository'
 import { ReceiverClassificationStore } from '../repositories/receiver-classification-repository'
 import { cleanReceiverName, isNoisyReceiver, MAX_RECEIVER_LENGTH, normalizeReceiverLabel } from '../utils/receiver'
+import { extractModelText, getReasoningOptions, runWithTimeout } from './workers-ai'
 
 interface PartialTransaction {
   Amount?: string
@@ -293,9 +294,8 @@ const DEFAULT_FALLBACK_MODEL = '@cf/google/gemma-4-26b-a4b-it'
 const PRIMARY_TIMEOUT_MS = 15_000
 const FALLBACK_TIMEOUT_MS = 12_000
 
-/** Model-specific knobs: GLM 5.x always reasons (low keeps it quick); smaller models skip thinking. */
 function buildModelInput(model: string, prompt: string): Record<string, unknown> {
-  const input: Record<string, unknown> = {
+  return {
     messages: [
       { role: 'system', content: SYSTEM_PROMPT },
       { role: 'user', content: prompt },
@@ -303,29 +303,8 @@ function buildModelInput(model: string, prompt: string): Record<string, unknown>
     temperature: 0,
     max_completion_tokens: 2048,
     response_format: { type: 'json_object' },
+    ...getReasoningOptions(model),
   }
-
-  if (/glm-5/.test(model)) {
-    input.reasoning_effort = 'low'
-  } else if (/deepseek|inkling/.test(model)) {
-    input.reasoning_effort = 'none'
-  } else {
-    input.chat_template_kwargs = { enable_thinking: false }
-  }
-
-  return input
-}
-
-function extractModelText(result: unknown): string | null {
-  const payload = result as {
-    response?: unknown
-    choices?: Array<{ message?: { content?: unknown } }>
-  } | null
-  const content = payload?.choices?.[0]?.message?.content ?? payload?.response
-  if (typeof content === 'string') {
-    return content.trim() || null
-  }
-  return content && typeof content === 'object' ? JSON.stringify(content) : null
 }
 
 function parseModelJson(text: string): PartialTransaction | null {
@@ -357,22 +336,6 @@ function parseModelJson(text: string): PartialTransaction | null {
     }
   }
   return null
-}
-
-async function runWithTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
-  let timer: ReturnType<typeof setTimeout> | undefined
-  try {
-    return await Promise.race([
-      promise,
-      new Promise<never>((_, reject) => {
-        timer = setTimeout(() => reject(new Error(`timed out after ${timeoutMs} ms`)), timeoutMs)
-      }),
-    ])
-  } finally {
-    if (timer !== undefined) {
-      clearTimeout(timer)
-    }
-  }
 }
 
 async function classifyWithModel(
